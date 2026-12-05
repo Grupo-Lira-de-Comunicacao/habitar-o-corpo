@@ -1843,10 +1843,22 @@ async function submitAdminLogin(event) {
   button.disabled = true;
   message.textContent = "Enviando link administrativo...";
   try {
-    await sendAccessLink(data.email, "admin", { shouldCreateUser: true });
-    message.textContent = "Link enviado. Abra o e-mail e clique para acessar o painel.";
-  } catch {
-    message.textContent = "Não foi possível enviar o link administrativo agora.";
+    await sendAccessLink(data.email, "admin", { shouldCreateUser: false });
+    message.textContent = "Link enviado. Abra o e-mail e clique para acessar o painel. Confira também Spam e Promoções.";
+  } catch (error) {
+    const detail = String(error?.message || "").toLowerCase();
+    console.error("admin_magic_link_failed", error?.message || "unknown");
+    if (detail.includes("rate limit") || detail.includes("email rate")) {
+      message.textContent = "O Supabase bloqueou temporariamente novos e-mails por limite de envio. Aguarde alguns minutos e tente novamente.";
+    } else if (detail.includes("signup") || detail.includes("not found") || detail.includes("user")) {
+      message.textContent = "Esta conta administrativa ainda não está habilitada no sistema de acesso.";
+    } else if (detail.includes("redirect") || detail.includes("url")) {
+      message.textContent = "A URL de retorno do painel precisa ser autorizada no Supabase.";
+    } else if (detail.includes("smtp") || detail.includes("email")) {
+      message.textContent = "O serviço de e-mail do Supabase não conseguiu enviar a mensagem administrativa.";
+    } else {
+      message.textContent = "O Supabase recusou o envio do link administrativo. Tente novamente e, se persistir, vamos corrigir a configuração de e-mail do projeto.";
+    }
   } finally {
     button.disabled = false;
   }
