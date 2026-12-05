@@ -1012,6 +1012,7 @@ function renderClientLogin() {
         <button class="gold-btn" type="submit">Entrar</button>
         <button class="ghost-btn" type="button" data-route="recuperar-senha">Esqueci minha senha</button>
         <button class="ghost-btn" type="button" data-route="criar-conta">Criar conta</button>
+        <button class="ghost-btn admin-access-link" type="button" data-route="admin-login">Acesso administrativo</button>
         <p class="form-message" id="clientLoginMessage"></p>
       </form>
     </section>
@@ -1274,10 +1275,11 @@ function renderAdminLogin() {
     <section class="auth-layout">
       <form class="form-shell auth-card" id="adminLoginForm">
         <p class="eyebrow">Administração</p>
-        <h1>Painel seguro</h1>
-        <p>Digite um e-mail autorizado. O acesso será confirmado por um link de uso único.</p>
-        <label>E-mail administrativo <input name="email" type="email" required value="${escapeHtml(APP_CONFIG.adminEmail)}" /></label>
-        <button class="gold-btn" type="submit">Enviar link administrativo</button>
+        <h1>Acesso ao painel</h1>
+        <p>Informe um e-mail administrativo autorizado. Enviaremos um link seguro de acesso — não é necessário digitar senha.</p>
+        <label>E-mail administrativo <input name="email" type="email" autocomplete="email" required value="${escapeHtml(APP_CONFIG.adminEmail)}" /></label>
+        <button class="gold-btn" type="submit">Enviar link de acesso</button>
+        <button class="ghost-btn" type="button" data-route="entrar">Voltar ao login comum</button>
         <p class="form-message" id="adminLoginMessage"></p>
       </form>
     </section>
@@ -1709,7 +1711,7 @@ async function submitClientLogin(event) {
       if (sessionData.session) await loadAccount(sessionData.session, { renderAfter: false });
     }
     await trackActivity("login_success");
-    setRoute("minha-conta");
+    setRoute(state.admin ? "admin" : "minha-conta");
   } catch {
     message.textContent = "WhatsApp/e-mail ou senha inválidos.";
   } finally {
