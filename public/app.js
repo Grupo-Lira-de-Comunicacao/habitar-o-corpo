@@ -569,19 +569,6 @@ async function initializeAuth() {
   });
 }
 
-async function sendAccessLink(email, nextRoute, options = {}) {
-  const redirect = `${location.origin}/?next=${encodeURIComponent(nextRoute)}`;
-  const { error } = await authClient.auth.signInWithOtp({
-    email: normalizeEmail(email),
-    options: {
-      shouldCreateUser: options.shouldCreateUser === true,
-      emailRedirectTo: redirect,
-      data: options.data || {},
-    },
-  });
-  if (error) throw error;
-}
-
 async function signOut() {
   await authClient.auth.signOut();
   state.authSession = null;
@@ -1029,6 +1016,7 @@ function renderPasswordRecovery() {
         <label>E-mail <input name="email" type="email" autocomplete="email" required placeholder="seuemail@exemplo.com" /></label>
         <button class="gold-btn" type="submit">Enviar link de recuperação</button>
         <button class="ghost-btn" type="button" data-route="entrar">Voltar para entrar</button>
+        <button class="ghost-btn" type="button" data-route="admin-login">Ir ao acesso administrativo</button>
         <p class="form-message" id="passwordRecoveryMessage"></p>
       </form>
     </section>
@@ -1276,11 +1264,13 @@ function renderAdminLogin() {
       <form class="form-shell auth-card" id="adminLoginForm">
         <p class="eyebrow">Administração</p>
         <h1>Acesso ao painel</h1>
-        <p>Informe um e-mail administrativo autorizado. Enviaremos um link seguro de acesso — não é necessário digitar senha.</p>
-        <label>E-mail administrativo <input name="email" type="email" autocomplete="email" required value="${escapeHtml(APP_CONFIG.adminEmail)}" /></label>
-        <button class="gold-btn" type="submit">Enviar link de acesso</button>
+        <p>Entre com o e-mail administrativo e a senha que você escolheu.</p>
+        <label>E-mail administrativo <input name="email" type="email" autocomplete="username" required /></label>
+        <label>Senha <input name="password" type="password" autocomplete="current-password" required /></label>
+        <button class="gold-btn" type="submit">Entrar no painel</button>
+        <button class="ghost-btn" type="button" data-route="recuperar-senha">Definir ou recuperar senha</button>
         <button class="ghost-btn" type="button" data-route="entrar">Voltar ao login comum</button>
-        <p class="form-message" id="adminLoginMessage"></p>
+        <p class="form-message" id="adminLoginMessage" role="status" aria-live="polite"></p>
       </form>
     </section>
   `;
@@ -1837,29 +1827,37 @@ async function updateClientProfile(event) {
 
 async function submitAdminLogin(event) {
   event.preventDefault();
-  const data = Object.fromEntries(new FormData(event.currentTarget).entries());
+  const form = event.currentTarget;
+  const data = Object.fromEntries(new FormData(form).entries());
   const message = document.querySelector("#adminLoginMessage");
-  const button = event.currentTarget.querySelector('button[type="submit"]');
+  const button = form.querySelector('button[type="submit"]');
+  if (button.disabled) return;
   button.disabled = true;
-  message.textContent = "Enviando link administrativo...";
+  message.textContent = "Entrando...";
+  let signedIn = false;
   try {
-    await sendAccessLink(data.email, "admin", { shouldCreateUser: false });
-    message.textContent = "Link enviado. Abra o e-mail e clique para acessar o painel. Confira também Spam e Promoções.";
-  } catch (error) {
-    const detail = String(error?.message || "").toLowerCase();
-    console.error("admin_magic_link_failed", error?.message || "unknown");
-    if (detail.includes("rate limit") || detail.includes("email rate")) {
-      message.textContent = "O Supabase bloqueou temporariamente novos e-mails por limite de envio. Aguarde alguns minutos e tente novamente.";
-    } else if (detail.includes("signup") || detail.includes("not found") || detail.includes("user")) {
-      message.textContent = "Esta conta administrativa ainda não está habilitada no sistema de acesso.";
-    } else if (detail.includes("redirect") || detail.includes("url")) {
-      message.textContent = "A URL de retorno do painel precisa ser autorizada no Supabase.";
-    } else if (detail.includes("smtp") || detail.includes("email")) {
-      message.textContent = "O serviço de e-mail do Supabase não conseguiu enviar a mensagem administrativa.";
-    } else {
-      message.textContent = "O Supabase recusou o envio do link administrativo. Tente novamente e, se persistir, vamos corrigir a configuração de e-mail do projeto.";
+    const { data: loginData, error } = await authClient.auth.signInWithPassword({
+      email: normalizeEmail(data.email),
+      password: String(data.password || ""),
+    });
+    if (error || !loginData?.session?.access_token) throw new Error("admin_login_failed");
+    signedIn = true;
+    await loadAccount(loginData.session, { renderAfter: false });
+    if (!state.admin) throw new Error("admin_not_authorized");
+    setRoute("admin");
+  } catch {
+    if (signedIn) {
+      try {
+        await authClient.auth.signOut({ scope: "local" });
+      } catch {
+        // Não exibir detalhes do provedor nem manter privilégios na interface.
+      } finally {
+        await loadAccount(null, { renderAfter: false });
+      }
     }
+    message.textContent = "Não foi possível entrar no painel. Confira o e-mail e a senha ou use a recuperação.";
   } finally {
+    form.elements.password.value = "";
     button.disabled = false;
   }
 }

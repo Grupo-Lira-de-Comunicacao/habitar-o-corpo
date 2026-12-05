@@ -74,7 +74,7 @@ assert(manifest.theme_color === '#1F3A33', 'Manifesto PWA com cor de tema incorr
 assert(index.includes('<title>Habitar o Corpo | Joelma Souza</title>'), 'Título oficial ausente');
 assert(index.includes('/app.js'), 'app.js não está carregado pelo index');
 assert(!index.includes('booking-automation.js'), 'Index ainda carrega automação legada');
-assert(!index.includes('/admin-password-login.js'), 'Index não deve sobrescrever o login administrativo por magic link');
+assert(!index.includes('/admin-password-login.js'), 'Index não deve carregar o script legado de login administrativo');
 assert(app.includes('data-route="admin-login">Acesso administrativo</button>'), 'Login comum não oferece atalho para o painel administrativo');
 assert(app.includes('setRoute(state.admin ? "admin" : "minha-conta")'), 'Conta administrativa autenticada não é redirecionada ao painel');
 
