@@ -1284,7 +1284,7 @@ function renderAdmin() {
     <section class="admin-shell">
       <div class="section-heading">
         <p class="eyebrow">Painel administrativo</p>
-        <h1>Dashboard</h1>
+        <h1>Gestão do Habitar</h1>
         <div class="admin-actions">
           <button class="ghost-btn" id="adminLogout">Sair</button>
         </div>
@@ -1292,16 +1292,37 @@ function renderAdmin() {
       <div class="stats-grid">
         <article><strong>${todayAppointments.length}</strong><span>Agendamentos hoje</span></article>
         <article><strong>${appointments.length}</strong><span>Total de solicitações</span></article>
-        <article><strong>${clients.filter((client) => client.isVip).length}</strong><span>Clientes VIP ativos</span></article>
-        <article><strong>${clients.length}</strong><span>Clientes cadastradas</span></article>
+        <article><strong>${clients.filter((client) => client.isVip).length}</strong><span>Clientes VIP do app</span></article>
+        <article><strong>${clients.length}</strong><span>Clientes cadastrados</span></article>
       </div>
       <div class="admin-grid">
+        ${adminPortalLinks()}
         ${adminAppointments()}
         ${adminClients(clients)}
         ${adminServices()}
         ${adminVipContents()}
         ${adminSettings()}
       </div>
+    </section>
+  `;
+}
+
+function adminPortalLinks() {
+  if (!state.admin) return "";
+  const actions = [
+    ["Pedidos de cadastro", "admin.php?page=habp-pedidos"],
+    ["Membros e permissões", "admin.php?page=hbc-membros"],
+    ["Materiais dos alunos", "edit.php?post_type=hbc_member_content"],
+    ["Acervo VIP em revisão", "admin.php?page=habv-cofre"]
+  ];
+  return `
+    <section class="admin-card wide" aria-labelledby="portal-admin-title">
+      <p class="eyebrow">Site e biblioteca</p>
+      <h2 id="portal-admin-title">Gerenciar o portal</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px;margin:14px 0">
+        ${actions.map(([label, path]) => `<a style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;min-height:48px;background:#194b43;color:#fffaf1;border-radius:9px;font-size:15px;font-weight:600;text-decoration:none" href="https://joelmasouzaoficial.com.br/wp-admin/${path}" target="_blank" rel="noopener noreferrer">${label}<span aria-hidden="true">↗</span></a>`).join("")}
+      </div>
+      <p>Os atalhos abrem o WordPress em outra aba. Use sua conta administrativa do site. Sair da agenda mantém a sessão do site aberta.</p>
     </section>
   `;
 }
@@ -1413,7 +1434,8 @@ function adminVipContents() {
   const contents = state.adminVipContents || [];
   return `
     <section class="admin-card wide">
-      <h2>Conteúdos VIP</h2>
+      <h2>Conteúdos VIP do aplicativo</h2>
+      <p>Os vídeos privados do portal ficam no Acervo VIP em revisão. Não cole links desses arquivos aqui.</p>
       <form id="contentForm" class="mini-form">
         <div class="form-row">
           <input name="title" placeholder="Título" required />
