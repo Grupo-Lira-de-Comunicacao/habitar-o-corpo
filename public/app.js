@@ -1,5 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.112.3";
 
+import { createLibrary } from "/library.js?v=20261220-library-v1";
+
 const APP_CONFIG = {
   appName: "Habitar o Corpo",
   shortName: "Joelma Souza",
@@ -161,12 +163,15 @@ const state = {
   vipUser: null,
   client: null,
   admin: null,
+  inactiveNotice: false,
   authReady: false,
   authSession: null,
   accountAppointments: [],
   adminAppointments: [],
   adminClients: [],
 };
+
+const privateLibrary = createLibrary({ authClient, getState: () => state, escapeHtml });
 
 const app = document.querySelector("#app");
 const appFrame = document.querySelector(".app-frame");
@@ -516,6 +521,15 @@ async function loadAccount(session, { renderAfter = true } = {}) {
   state.vipContents = [];
   if (session?.access_token) {
     const account = await apiRequest("account-data");
+    if (account.profile?.active === false && !account.isAdmin) {
+      state.inactiveNotice = true;
+      state.authSession = null;
+      state.authReady = true;
+      await authClient.auth.signOut({ scope: "local" });
+      if (renderAfter) setRoute("entrar");
+      return;
+    }
+    state.inactiveNotice = false;
     state.client = account.profile;
     state.accountAppointments = account.bookings || [];
     if (account.isAdmin) {
@@ -936,7 +950,7 @@ function renderAccount() {
         <div>
           <p class="eyebrow">Minha Agenda</p>
           <h1>Acesse seus agendamentos</h1>
-          <p>Entre ou crie sua conta para marcar horários e acompanhar seus atendimentos em um só lugar.</p>
+          <p>Entre ou crie sua conta para marcar horários, acompanhar atendimentos e acessar seus materiais liberados.</p>
         </div>
         <div class="account-actions">
           <button class="gold-btn" data-route="entrar">Entrar</button>
@@ -955,9 +969,10 @@ function renderAccount() {
     <section class="page-title clean-account-title">
       <p class="eyebrow">Minha Agenda</p>
       <h1>Olá, ${escapeHtml(state.client.name || "cliente")}</h1>
-      <p>Consulte seus horários ou faça um novo agendamento.</p>
+      <p>Consulte seus horários, faça um novo agendamento ou acesse seus materiais.</p>
       <div class="hero-actions">
         <button class="gold-btn" data-route="agendar">🌿 Novo agendamento</button>
+        <button class="light-btn" data-route="meus-materiais">Meus materiais</button>
         ${vipAction}
       </div>
     </section>
@@ -1000,7 +1015,7 @@ function renderClientLogin() {
         <button class="ghost-btn" type="button" data-route="recuperar-senha">Esqueci minha senha</button>
         <button class="ghost-btn" type="button" data-route="criar-conta">Criar conta</button>
         <button class="ghost-btn admin-access-link" type="button" data-route="admin-login">Acesso administrativo</button>
-        <p class="form-message" id="clientLoginMessage"></p>
+        <p class="form-message" id="clientLoginMessage">${state.inactiveNotice ? "Esta conta está desativada. Fale com a equipe." : ""}</p>
       </form>
     </section>
   `;
@@ -1286,6 +1301,7 @@ function renderAdmin() {
         <p class="eyebrow">Painel administrativo</p>
         <h1>Gestão do Habitar</h1>
         <div class="admin-actions">
+          <button class="gold-btn" data-route="meus-materiais">Gerenciar biblioteca do APP</button>
           <button class="ghost-btn" id="adminLogout">Sair</button>
         </div>
       </div>
@@ -1551,6 +1567,7 @@ function render() {
     agendar: renderBooking,
     confirmacao: renderConfirmation,
     "minha-conta": renderAccount,
+    "meus-materiais": privateLibrary.render,
     entrar: renderClientLogin,
     "criar-conta": renderClientSignup,
     "recuperar-senha": renderPasswordRecovery,
@@ -1564,6 +1581,7 @@ function render() {
   };
   app.innerHTML = (routes[state.route] || renderHome)();
   bindEvents();
+  if (state.route === "meus-materiais") void privateLibrary.bind();
   app.focus();
 }
 
@@ -1722,6 +1740,7 @@ async function submitClientLogin(event) {
       if (error) throw error;
       if (sessionData.session) await loadAccount(sessionData.session, { renderAfter: false });
     }
+    if (state.inactiveNotice) { setRoute("entrar"); return; }
     await trackActivity("login_success");
     setRoute(state.admin ? "admin" : "minha-conta");
   } catch {
@@ -2194,7 +2213,7 @@ window.addEventListener("hashchange", render);
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.getRegistrations()
     .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))
-    .finally(() => navigator.serviceWorker.register("/service-worker.js?v=20260818-production-v1", { updateViaCache: "none" }))
+    .finally(() => navigator.serviceWorker.register("/service-worker.js?v=20261220-library-v1", { updateViaCache: "none" }))
     .catch(() => {});
 }
 render();

@@ -13,6 +13,7 @@ function read(file) {
 const requiredFiles = [
   'public/index.html',
   'public/app.js',
+  'public/library.js',
   'public/styles.css',
   'public/manifest.json',
   'public/service-worker.js',
@@ -102,6 +103,13 @@ assert(!app.includes('dQw4w9WgXcQ'), 'Vídeo VIP de demonstração ainda existe'
 assert(!app.includes('images.unsplash.com/photo-1596178060810'), 'Imagem VIP de demonstração ainda existe');
 assert(serviceWorker.includes('habitar-o-corpo-pwa-'), 'Service worker oficial não identificado');
 
+const library = read('public/library.js');
+assert(app.includes('"meus-materiais": privateLibrary.render'), 'Rota de biblioteca privada ausente');
+assert(index.includes('href="#meus-materiais"'), 'Atalho de biblioteca ausente');
+assert(library.includes('createSignedUrl(fresh.object_path,120)'), 'URL temporária de arquivo ausente');
+assert(!library.includes('getPublicUrl'), 'Biblioteca não deve gerar URLs públicas');
+const librarySyntax = spawnSync(process.execPath, ['--check', 'public/library.js'], { encoding: 'utf8' });
+assert(librarySyntax.status === 0, 'Falha de sintaxe em library.js: '+librarySyntax.stderr);
 const syntax = spawnSync(process.execPath, ['--check', 'public/app.js'], { encoding: 'utf8' });
 if (syntax.status !== 0) {
   throw new Error(`Falha de sintaxe em public/app.js:\n${syntax.stderr || syntax.stdout}`);

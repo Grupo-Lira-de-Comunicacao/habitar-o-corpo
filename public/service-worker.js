@@ -1,4 +1,4 @@
-const CACHE_NAME = "habitar-o-corpo-pwa-v3";
+const CACHE_NAME = "habitar-o-corpo-pwa-v4-library";
 const APP_SHELL = [
   "/",
   "/manifest.json",
