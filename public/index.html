@@ -71,11 +71,11 @@
         showPortalLinks();
       })();
     </script>
-    <script type="module" src="/app.js?v=20261205-admin-senha-v1"></script>
+    <script type="module" src="/app.js?v=20261220-auth-single-v1"></script>
     <script type="module" src="/service-visibility-hotfix.js?v=20260901-v1"></script>
     <script type="module">
-      import { createClient } from "https://esm.sh/@supabase/supabase-js@2.112.3";
-      const authButton=document.querySelector("#headerAuthButton");const auth=createClient("https://onrmaojjvcbqbgwuhzwq.supabase.co","sb_publishable_2nB7J2RIftfVxU1wuOXLFQ_50-ksYBZ",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});async function syncHeaderAuth(){if(!authButton)return;const{data}=await auth.auth.getSession();const loggedIn=Boolean(data.session?.access_token);authButton.textContent=loggedIn?"Sair":"Entrar";authButton.setAttribute("aria-label",loggedIn?"Sair da conta":"Entrar na conta");authButton.classList.toggle("is-logged-in",loggedIn);authButton.onclick=async()=>{if(loggedIn){await auth.auth.signOut();window.location.href="/#home";window.location.reload();return}window.location.hash="entrar"}}auth.auth.onAuthStateChange(()=>window.setTimeout(syncHeaderAuth,0));syncHeaderAuth();
+      import { authClient as auth } from "/app.js?v=20261220-auth-single-v1";
+      const authButton=document.querySelector("#headerAuthButton");async function syncHeaderAuth(){if(!authButton)return;const{data}=await auth.auth.getSession();const loggedIn=Boolean(data.session?.access_token);authButton.textContent=loggedIn?"Sair":"Entrar";authButton.setAttribute("aria-label",loggedIn?"Sair da conta":"Entrar na conta");authButton.classList.toggle("is-logged-in",loggedIn);authButton.onclick=async()=>{if(loggedIn){await auth.auth.signOut();window.location.href="/#home";window.location.reload();return}window.location.hash="entrar"}}auth.auth.onAuthStateChange(()=>window.setTimeout(syncHeaderAuth,0));syncHeaderAuth();
     </script>
   </body>
 </html>
