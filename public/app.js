@@ -38,7 +38,7 @@ const BOOKING_API_URL = "https://onrmaojjvcbqbgwuhzwq.supabase.co/functions/v1/j
 const AUTH_API_URL = "https://onrmaojjvcbqbgwuhzwq.supabase.co/functions/v1/joelma-auth";
 const SUPABASE_URL = "https://onrmaojjvcbqbgwuhzwq.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_2nB7J2RIftfVxU1wuOXLFQ_50-ksYBZ";
-const authClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+export const authClient = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 const businessHours = [
