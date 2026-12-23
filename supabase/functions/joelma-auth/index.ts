@@ -1,3 +1,4 @@
+import { isFirstPartyVerifiedSession } from "../_shared/first-party-session.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.112.3";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -163,7 +164,7 @@ Deno.serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data: userData, error: userError } = await verifier.auth.getUser(token);
-    if (userError || !userData.user) return json(req, { ok: false, error: "unauthorized" }, 401);
+    if (userError || !userData.user || !isFirstPartyVerifiedSession(token, userData.user.id)) return json(req, { ok: false, error: "unauthorized" }, 401);
 
     const metadata = cleanMetadata(body.metadata);
     const { error: insertError } = await admin.from("customer_events").insert({
