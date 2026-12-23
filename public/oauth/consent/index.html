@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Conta Habitar | Joelma Souza</title>
+<link rel="stylesheet" href="/oauth/consent/style.css">
+</head>
+<body>
+<main>
+  <header><span>ESPAÇO HABITAR O CORPO</span><h1>Conta Habitar</h1></header>
+  <p id="status" role="status" aria-live="polite">Verificando solicitação…</p>
+  <form id="login" hidden>
+    <label>E-mail <input name="email" type="email" autocomplete="username" required></label>
+    <label>Senha <input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Entrar</button>
+  </form>
+  <section id="consent" hidden>
+    <h2>Autorizar acesso ao Portal Habitar</h2>
+    <p>Conta: <strong id="account"></strong></p>
+    <p>O Portal receberá sua identidade e seu e-mail. A autorização não cria matrícula, não libera materiais e não concede acesso VIP.</p>
+    <button id="approve" type="button">Autorizar acesso</button>
+    <button id="deny" type="button" class="secondary">Não autorizar</button>
+  </section>
+  <a href="/#minha-conta">Voltar ao aplicativo</a>
+</main>
+<script type="module" src="/oauth/consent/consent.js"></script>
+</body>
+</html>
