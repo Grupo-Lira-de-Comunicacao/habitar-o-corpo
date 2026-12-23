@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validatedConfig,authorizationId,permittedDetails,safeReturn } from '../public/oauth/consent/policy.js';
+const config = {enabled:true,supabaseUrl:'https://exampleproject.supabase.co',publishableKey:'sb_publishable_fictitious',clientId:'11111111-1111-4111-8111-111111111111',callback:'https://portal.example.test/oidc/callback'};
+const details = {authorization_id:'request1',client:{id:config.clientId},scope:'openid email',redirect_uri:config.callback};
+test('desativado por padrão',()=>assert.equal(validatedConfig({...config,enabled:false}),null));
+test('config rejeita URL ambígua ou sem TLS',()=>{for(const callback of ['http://portal.example.test/a','https://portal.example.test/a?x=1','https://user@portal.example.test/a','https://portal.example.test/a#hash'])assert.equal(validatedConfig({...config,callback}),null)});
+test('id obrigatório e único',()=>{assert.equal(authorizationId('?authorization_id=request1'),'request1');for(const q of ['','?authorization_id=a&authorization_id=b','?authorization_id=%3Cscript%3E'])assert.equal(authorizationId(q),null)});
+test('só o cliente autorizado com identidade e e-mail',()=>assert.equal(permittedDetails(details,config,'request1'),true));
+test('cliente, callback ou solicitação incorretos bloqueiam',()=>{for(const d of [{...details,client:{id:'other'}},{...details,redirect_uri:'https://example.test/'},{...details,authorization_id:'wrong'}])assert.equal(permittedDetails(d,config,'request1'),false)});
+test('escopos adicionais e ausência de openid bloqueiam',()=>{for(const scope of ['email','openid email profile','openid email offline_access','openid email phone'])assert.equal(permittedDetails({...details,scope},config,'request1'),false)});
+test('retorno OAuth code e erro com state aceitos',()=>{assert.equal(safeReturn(config.callback+'?code=abc&state=xyz',config),config.callback+'?code=abc&state=xyz');assert.ok(safeReturn(config.callback+'?error=access_denied&state=xyz',config))});
+test('sem token no navegador nem redirecionamento externo',()=>{for(const url of ['https://evil.example.test/oidc/callback?code=x&state=x','https://portal.example.test/other?code=x&state=x',config.callback+'?code=x',config.callback+'?code=x&state=x#access_token=q',config.callback+'?access_token=x&state=x',config.callback+'?code=x&code=y&state=x',config.callback+'?code=x&state=x&state=y'])assert.equal(safeReturn(url,config),null)});
