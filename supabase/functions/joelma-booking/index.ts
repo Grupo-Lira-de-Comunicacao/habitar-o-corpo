@@ -1,3 +1,4 @@
+import { isFirstPartyVerifiedSession } from "../_shared/first-party-session.mjs";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -85,7 +86,7 @@ async function authenticatedUser(req: Request) {
   const token = authorization.replace(/^Bearer\s+/i, "").trim();
   if (!token) return null;
   const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user?.email) return null;
+  if (error || !data.user?.email || !isFirstPartyVerifiedSession(token, data.user.id)) return null;
   return data.user;
 }
 
